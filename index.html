@@ -649,12 +649,12 @@ function calcularDose(){
     <div class="dose-result">
       <div class="dose-icon-header"><div><strong>Cálculo da dose sugerida</strong><span>Confira com a prescrição da equipe de saúde</span></div></div>
       <div class="linha"><span>Carboidrato da refeição</span><strong>${fmt(r.total,1)} g</strong></div>
-      <div class="linha"><span>RIC usada</span><strong>1 U : ${fmtLivre(r.ric)} g</strong></div>
-      <div class="linha"><span>Dose da refeição (${fmt(r.total,1)} ÷ ${fmtLivre(r.ric)})</span><strong>${fmt(r.doseRef,2)} U</strong></div>
+      <div class="linha"><span>RIC usada</span><strong>1 UI : ${fmtLivre(r.ric)} g</strong></div>
+      <div class="linha"><span>Dose da refeição (${fmt(r.total,1)} ÷ ${fmtLivre(r.ric)})</span><strong>${fmt(r.doseRef,2)} UI</strong></div>
       ${r.glicemia!==null ? `<div class="linha"><span>Glicemia informada</span><strong>${fmtLivre(r.glicemia)} mg/dL</strong></div>` : ''}
-      ${r.glicemia!==null && r.corrNota===null ? `<div class="linha"><span>Correção ((${fmtLivre(r.glicemia)} − ${fmtLivre(r.alvo)}) ÷ ${fmtLivre(r.fs)})</span><strong>${fmt(r.doseCorr,2)} U</strong></div>` : ''}
+      ${r.glicemia!==null && r.corrNota===null ? `<div class="linha"><span>Correção ((${fmtLivre(r.glicemia)} − ${fmtLivre(r.alvo)}) ÷ ${fmtLivre(r.fs)})</span><strong>${fmt(r.doseCorr,2)} UI</strong></div>` : ''}
       ${r.corrNota ? `<div class="hint" style="margin-top:6px;">${r.corrNota}</div>` : ''}
-      <div class="dose-total-box"><span class="label">Dose total (arredondada a ${fmt(r.arred,1)} U)</span><span class="num">${fmt(r.doseTotal, r.arred<1?1:0)} U</span></div>
+      <div class="dose-total-box"><span class="label">Dose total (arredondada a ${fmt(r.arred,1)} UI)</span><span class="num">${fmt(r.doseTotal, r.arred<1?1:0)} UI</span></div>
     </div>
     <div class="aviso-clinico">Esta conta não considera insulina ainda ativa de aplicações anteriores, exercício físico nem refeições com muita gordura. A dose final é sempre confirmada conforme a orientação da equipe de saúde.</div>`;
 }
