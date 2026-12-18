@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>CHOnta Carbo — Calculadora de Contagem de Carboidratos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📋</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root{
+    --preto:#141414;
+    --preto-suave:#232323;
+    --amarelo:#F2C230;
+    --amarelo-escuro:#C99A0F;
+    --cinza:#6B6B6B;
+    --cinza-claro:#E9E7E2;
+    --branco:#FAFAF8;
+    --verde:#3C8C5B;
+    --vermelho:#C1443C;
+    --sombra: 0 2px 10px rgba(0,0,0,.15);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--cinza-claro);
+    color:var(--preto);
+    display:flex;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:'Poppins',system-ui,sans-serif; margin:0 0 .4em 0;}
+  .sidebar{
+    width:220px;
+    background:var(--preto);
+    color:var(--branco);
+    display:flex;
+    flex-direction:column;
+    padding:24px 0;
+    flex-shrink:0;
+  }
+  .brand{
+    padding:0 20px 20px 20px;
+    border-bottom:1px solid #2c2c2c;
+    margin-bottom:12px;
+  }
+  .brand .tag{
+    display:inline-block;
+    background:var(--amarelo);
+    color:var(--preto);
+    font-weight:800;
+    font-size:11px;
+    letter-spacing:.03em;
+    padding:3px 8px;
+    border-radius:4px;
+    margin-bottom:8px;
+  }
+  .brand h1{font-size:17px; line-height:1.25; color:var(--branco);}
+  .brand p{font-size:12px; color:#9c9c9c; margin:4px 0 0 0;}
+  nav{display:flex; flex-direction:column; gap:2px; padding:8px;}
+  nav button{
+    background:none; border:none; color:#c9c9c9;
+    text-align:left; font-size:14.5px; font-weight:500;
+    padding:12px 14px; border-radius:8px; cursor:pointer;
+    font-family:'Inter',sans-serif;
+    display:flex; align-items:center; gap:10px;
+  }
+  nav button .dot{width:6px;height:6px;border-radius:50%;background:#555;flex-shrink:0;}
+  nav button:hover{background:var(--preto-suave); color:var(--branco);}
+  nav button.active{background:var(--amarelo); color:var(--preto); font-weight:700;}
+  nav button.active .dot{background:var(--preto);}
+  .participant-box{
+    margin-top:auto; padding:14px 20px; border-top:1px solid #2c2c2c; font-size:12.5px; color:#a7a7a7;
+  }
+  .participant-box strong{color:var(--branco); display:block; font-size:14px; margin-bottom:2px;}
+  #menuToggle{display:none;}
+  main{flex:1; padding:36px 44px; max-width:900px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  @media (max-width: 768px){
+    body{flex-direction:column;}
+    .sidebar{
+      width:100%; flex-direction:row; flex-wrap:wrap; align-items:center;
+      justify-content:space-between; padding:14px 16px; position:relative;
+    }
+    .brand{border:none; margin:0; padding:0; flex:1; min-width:0;}
+    .brand p{display:none;}
+    .brand h1{font-size:15px;}
+    #menuToggle{
+      display:block; background:none; border:1px solid #3a3a3a; color:var(--branco);
+      font-size:20px; padding:4px 12px; border-radius:8px; cursor:pointer; flex-shrink:0;
+    }
+    #sidebarMenu{
+      display:none; width:100%; order:3;
+      position:absolute; top:100%; left:0; right:0; z-index:30;
+      background:var(--preto); box-shadow:0 8px 16px rgba(0,0,0,.25);
+      padding:8px; border-radius:0 0 12px 12px;
+    }
+    #sidebarMenu.open{display:block;}
+    nav{padding:0;}
+    .participant-box{margin-top:4px; padding:14px 8px 8px 8px; border-top:1px solid #2c2c2c;}
+    main{padding:20px 16px; max-width:100%;}
+  }
+  .card{
+    background:var(--branco);
+    border-radius:14px;
+    padding:26px 28px;
+    box-shadow:var(--sombra);
+    margin-bottom:20px;
+    border:1px solid #ece9e2;
+  }
+  label{display:block; font-size:13px; font-weight:600; color:var(--cinza); margin:14px 0 5px 0;}
+  label:first-child{margin-top:0;}
+  input[type=text], input[type=number], input[type=date], select{
+    width:100%; padding:11px 12px; font-size:15px; border:1.5px solid #dcd8cf;
+    border-radius:8px; font-family:'Inter',sans-serif; background:#fff; color:var(--preto);
+  }
+  input:focus, select:focus{outline:none; border-color:var(--amarelo-escuro);}
+  .row{display:flex; gap:14px;}
+  .row > div{flex:1;}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--preto); color:var(--branco); border:none;
+    padding:13px 22px; border-radius:9px; font-size:14.5px; font-weight:700;
+    cursor:pointer; font-family:'Inter',sans-serif; margin-top:18px;
+  }
+  .btn:hover{background:#2a2a2a;}
+  .btn.amarelo{background:var(--amarelo); color:var(--preto);}
+  .btn.amarelo:hover{background:var(--amarelo-escuro);}
+  .btn.outline{background:none; border:1.5px solid var(--cinza); color:var(--preto);}
+  .btn.small{padding:8px 14px; font-size:13px; margin-top:0;}
+  .btn.full{width:100%;}
+  .hint{font-size:12.5px; color:var(--cinza); margin-top:6px; line-height:1.5;}
+  .badge{
+    display:inline-block; padding:3px 10px; border-radius:100px; font-size:12px; font-weight:700;
+  }
+  .badge.ok{background:#e2f2e8; color:var(--verde);}
+  .badge.alerta{background:#fbe6e4; color:var(--vermelho);}
+  table{width:100%; border-collapse:collapse; margin-top:10px; font-size:13.5px;}
+  th{text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.02em; color:var(--cinza); padding:8px 6px; border-bottom:2px solid var(--preto);}
+  td{padding:9px 6px; border-bottom:1px solid #ece9e2;}
+  .autocomplete-wrap{position:relative;}
+  .suggestions{
+    position:absolute; z-index:5; background:#fff; border:1.5px solid #dcd8cf; border-top:none;
+    width:100%; max-height:220px; overflow-y:auto; border-radius:0 0 8px 8px; box-shadow:var(--sombra);
+  }
+  .suggestions div{padding:10px 12px; cursor:pointer; font-size:14px;}
+  .suggestions div:hover{background:var(--cinza-claro);}
+  .meal-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px solid #ece9e2; font-size:14px;
+  }
+  .meal-item .del{color:var(--vermelho); cursor:pointer; font-size:13px; font-weight:600;}
+  .total-box{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--preto); color:var(--branco); border-radius:10px; padding:16px 20px; margin-top:16px;
+  }
+  .total-box .num{font-family:'Poppins',sans-serif; font-size:26px; font-weight:800; color:var(--amarelo);}
+  .dose-result{
+    background:var(--cinza-claro); border-radius:10px; padding:18px 20px; margin-top:16px;
+    scroll-margin-top:16px;
+  }
+  .dose-result .linha{display:flex; justify-content:space-between; padding:4px 0; font-size:14.5px;}
+  .dose-total-box{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--preto); color:var(--branco); border-radius:10px; padding:16px 20px; margin-top:12px;
+  }
+  .dose-total-box .label{font-weight:700; font-size:15px;}
+  .dose-total-box .num{font-family:'Poppins',sans-serif; font-size:28px; font-weight:800; color:var(--amarelo);}
+  .aviso-gorduroso{
+    display:flex; align-items:flex-start; gap:12px;
+    background:#fdf2d9; border:2px solid #e8b93a; color:#6b5312; font-weight:700;
+    padding:14px 16px; border-radius:10px; margin-top:14px; font-size:15.5px; line-height:1.4;
+  }
+  .aviso-gorduroso .icone{font-size:24px; line-height:1; flex-shrink:0;}
+  .dose-icon-header{
+    display:flex; align-items:center; gap:14px;
+    padding-bottom:14px; margin-bottom:14px; border-bottom:1.5px solid #ddd9cf;
+  }
+  .dose-icon-header strong{display:block; font-family:'Poppins',sans-serif; font-size:16px;}
+  .dose-icon-header span{display:block; font-size:12.5px; color:var(--verde); font-weight:600; margin-top:2px;}
+  .empty{text-align:center; padding:40px 20px; color:var(--cinza); font-size:14px;}
+  .toast{
+    position:fixed; bottom:24px; right:24px; background:var(--preto); color:var(--branco);
+    padding:14px 20px; border-radius:9px; font-size:14px; box-shadow:var(--sombra);
+    display:none; z-index:50; max-width:320px;
+  }
+  .toast.show{display:block;}
+  .toast.alerta{background:var(--vermelho);}
+  .toast.ok{background:var(--verde);}
+  .total-box,.dose-total-box{gap:12px;} .total-box .num,.dose-total-box .num{white-space:nowrap; flex-shrink:0;}
+  .dose-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media (max-width:520px){ .dose-grid{grid-template-columns:1fr;} .row{flex-direction:column; gap:0;} }
+  .aviso-clinico{background:#fdf2d9; border:1.5px solid #e8b93a; color:#6b5312; border-radius:10px; padding:12px 14px; font-size:13.5px; line-height:1.5; margin-top:14px;}
+  .aviso-hipo{background:#fbe6e4; border:2px solid var(--vermelho); color:var(--vermelho); border-radius:10px; padding:14px 16px; font-size:15px; font-weight:700; line-height:1.45; margin-top:14px;}
+  .params-resumo{font-size:12.5px; color:var(--cinza); margin-top:4px;}
+  td.nowrap{white-space:nowrap;}
+  select#participantSelect{background:var(--preto-suave); color:var(--branco); border:1px solid #3a3a3a; font-size:12.5px; padding:7px 8px;}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand">
+    <span class="tag">DM1 · CHO</span>
+    <h1>CHOnta Carbo</h1>
+    <p>Calculadora de Contagem de Carboidratos</p>
+    <p style="margin-top:2px;">Programa educativo — Projeto de Extensão</p>
+    <p style="margin-top:2px;">Versão 7.0</p>
+  </div>
+  <button id="menuToggle" aria-label="Abrir menu">☰</button>
+  <div id="sidebarMenu">
+    <nav>
+      <button class="nav-btn active" data-view="cadastro"><span class="dot"></span>Cadastro</button>
+      <button class="nav-btn" data-view="calculadora"><span class="dot"></span>Calculadora</button>
+      <button class="nav-btn" data-view="historico"><span class="dot"></span>Histórico</button>
+    </nav>
+    <div class="participant-box">
+      <strong id="participantLabel">Nenhum participante</strong>
+      <select id="participantSelect" style="width:100%; margin-top:8px; border-radius:6px;"></select>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <!-- CADASTRO -->
+  <div class="view active" id="view-cadastro">
+    <h2>Cadastro do participante</h2>
+    <div class="card">
+      <label>Nome completo</label>
+      <input type="text" id="cNome" placeholder="Nome completo da criança/adolescente/jovem">
+      <button class="btn amarelo" onclick="salvarParticipante()">Salvar cadastro</button>
+      <p class="hint">Seus dados não são compartilhados nem armazenados em nenhuma base de dados externa — ficam apenas neste aparelho.</p>
+    </div>
+
+    <div class="card" id="cardParametros">
+      <h3 style="font-size:15px;">Parâmetros de insulina do participante selecionado</h3>
+      <p class="hint" style="margin-top:0;">Valores definidos pela equipe de saúde (médica endocrinologista). Preencha apenas com o que foi prescrito e atualize sempre que a orientação mudar. O app não sugere nem altera esses valores.</p>
+      <p class="hint" id="parametrosDe" style="margin-top:0; font-weight:600; color:var(--preto);"></p>
+      <div class="dose-grid">
+        <div>
+          <label>RIC (razão insulina:carboidrato): gramas de carboidrato para 1 unidade</label>
+          <input type="number" id="pRic" inputmode="decimal" step="any" min="1" max="100" placeholder="Digite o valor prescrito">
+        </div>
+        <div>
+          <label>FS (fator de sensibilidade): mg/dL que 1 unidade reduz</label>
+          <input type="number" id="pFs" inputmode="decimal" step="any" min="1" max="500" placeholder="Digite o valor prescrito">
+        </div>
+        <div>
+          <label>Glicemia alvo (mg/dL)</label>
+          <input type="number" id="pAlvo" inputmode="decimal" step="any" min="70" max="250" placeholder="Digite o valor prescrito">
+        </div>
+        <div>
+          <label>Arredondamento da dose</label>
+          <select id="pArred">
+            <option value="0.1">0,1 unidade</option>
+            <option value="0.5" selected>0,5 unidade</option>
+            <option value="1">1 unidade</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn amarelo" onclick="salvarParametros()">Salvar parâmetros</button>
+      <p class="hint">Aceita decimais (por exemplo, com vírgula ou ponto). Ficam salvos só neste aparelho.</p>
+    </div>
+
+    <div class="card" id="listaParticipantesCard">
+      <h3 style="font-size:15px;">Participantes cadastrados neste aparelho</h3>
+      <div id="listaParticipantes"></div>
+    </div>
+  </div>
+
+  <!-- CALCULADORA -->
+  <div class="view" id="view-calculadora">
+    <h2>Registrar refeição</h2>
+    <div class="card">
+      <h3 style="font-size:15px;">Alimentos da refeição</h3>
+      <label>Buscar alimento</label>
+      <div class="autocomplete-wrap">
+        <input type="text" id="buscaAlimento" placeholder="Digite o nome do alimento (ex: arroz, banana, pão)" autocomplete="off" oninput="buscarAlimentos()">
+        <div class="suggestions" id="sugestoes" style="display:none;"></div>
+      </div>
+      <p class="hint">Não encontrou o alimento? Ele pode não estar na base porque varia muito por marca ou receita — use a opção "Tenho o rótulo" ou "Não sei o carboidrato" logo abaixo.</p>
+      <div class="row" id="medidaRow" style="display:none;">
+        <div>
+          <label>Peso consumido, em gramas</label>
+          <input type="number" id="pesoCustom" placeholder="Ex: 85" min="1" step="1">
+        </div>
+      </div>
+      <button class="btn outline small" id="btnAdicionar" style="display:none; margin-top:12px;" onclick="adicionarAlimento()">+ Adicionar à refeição</button>
+
+      <div id="naoEncontrado" style="display:none; margin-top:10px; padding:12px 14px; background:var(--cinza-claro); border-radius:8px;">
+        <p style="margin:0 0 10px 0; font-size:13.5px;">Alimento não encontrado na base. Escolha uma opção:</p>
+        <button class="btn outline small" onclick="abrirFormRotulo()">Tenho o rótulo do produto</button>
+        <button class="btn outline small" style="margin-left:8px; border-color:var(--vermelho); color:var(--vermelho);" onclick="adicionarPendente()">Não sei o carboidrato / sem rótulo</button>
+      </div>
+
+      <div id="formRotulo" style="display:none; margin-top:14px; padding-top:14px; border-top:1.5px dashed #dcd8cf;">
+        <p class="hint" style="margin-top:0;">Informe os dados da porção descrita no rótulo e a quantidade que será consumida. A calculadora fará o cálculo proporcional dos carboidratos.</p>
+        <label style="margin-top:0;">Nome do alimento</label>
+        <input type="text" id="custNome" placeholder="Ex: Bolacha recheada marca X">
+        <div class="row">
+          <div>
+            <label>Peso da porção indicada no rótulo (g)</label>
+            <input type="number" id="custPesoPorcao" placeholder="Ex: 30" step="1">
+          </div>
+          <div>
+            <label>Carboidratos da porção indicada no rótulo (g)</label>
+            <input type="number" id="custChoPorcao" placeholder="Ex: 20" step="0.1">
+          </div>
+        </div>
+        <label>Quantidade que você vai comer, em gramas (pese ou estime)</label>
+        <input type="number" id="custPesoConsumido" placeholder="Ex: 45" step="1">
+        <label style="display:flex; align-items:center; gap:8px; font-weight:500; font-size:13.5px; color:var(--preto); margin-top:14px;">
+          <input type="checkbox" id="custSalvarBase" style="width:auto;" checked>
+          Salvar este alimento na base para uso futuro
+        </label>
+        <button class="btn amarelo small" style="margin-top:12px;" onclick="adicionarAlimentoPersonalizado()">+ Adicionar à refeição</button>
+      </div>
+
+      <div id="listaMeal" style="margin-top:16px;"></div>
+      <div id="avisoPendente" style="display:none; background:#fbe6e4; border-radius:8px; padding:12px 14px; margin-top:12px; font-size:13.5px; color:var(--vermelho); font-weight:600;"></div>
+      <div id="avisoGorduroso" style="display:none; background:#fdf2d9; border-radius:8px; padding:12px 14px; margin-top:12px; font-size:13.5px; color:#6b5312; font-weight:600;"></div>
+      <div class="total-box">
+        <span>Total de CHO (carboidrato) da refeição</span>
+        <span class="num" id="totalCho">0 g</span>
+      </div>
+    </div>
+
+    <div class="card" id="cardDose">
+      <h3 style="font-size:15px;">Dose de insulina</h3>
+      <p class="hint" style="margin-top:0;">Usa a RIC e o FS definidos pela equipe de saúde para o participante selecionado (veja em Cadastro).</p>
+      <label>Glicemia atual, em mg/dL (opcional, para a correção)</label>
+      <input type="number" id="glicemiaAtual" inputmode="decimal" step="any" min="20" max="600" placeholder="Ex: valor medido agora">
+      <button class="btn amarelo full" onclick="calcularDose()">Calcular dose</button>
+      <div id="resultadoDose" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <button class="btn amarelo full" onclick="salvarRefeicao()">Salvar refeição no histórico</button>
+      <p class="hint">A dose é uma sugestão de cálculo a partir dos parâmetros prescritos. A decisão final é sempre da equipe de saúde.</p>
+    </div>
+  </div>
+
+  <!-- HISTORICO -->
+  <div class="view" id="view-historico">
+    <h2>Histórico de registros</h2>
+    <div class="card">
+      <div id="historicoTabela"></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px; margin-top:0;">Relatório</h3>
+      <p class="hint" style="margin-top:0;">Gera um único PDF com os dados de cadastro do participante e todos os registros de refeições e total de carboidrato já lançados, organizados por data e hora.</p>
+      <button class="btn amarelo full" onclick="gerarRelatorioPDF()">Gerar Relatório (PDF)</button>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- Storage à prova de falha (Safari iOS / navegadores restritos em file://) ---------------- */
+const storage = (function(){
+  let mem = {};
+  let disponivel = true;
+  try {
+    const t = '__teste_storage__';
+    window.localStorage.setItem(t, '1');
+    window.localStorage.removeItem(t);
+  } catch(e) {
+    disponivel = false;
+  }
+  return {
+    disponivel: disponivel,
+    getItem(key){
+      if(disponivel){
+        try { return window.localStorage.getItem(key); }
+        catch(e){ disponivel = false; this.disponivel = false; }
+      }
+      return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null;
+    },
+    setItem(key, val){
+      if(disponivel){
+        try { window.localStorage.setItem(key, val); return; }
+        catch(e){ disponivel = false; this.disponivel = false; }
+      }
+      mem[key] = val;
+    },
+    removeItem(key){
+      if(disponivel){
+        try { window.localStorage.removeItem(key); return; }
+        catch(e){ disponivel = false; this.disponivel = false; }
+      }
+      delete mem[key];
+    }
+  };
+})();
+
+/* ---------------- Base de alimentos (valores aproximados, referência TACO / medidas caseiras usuais) ---------------- */
+const foodDB = [
+  {nome:"Arroz branco cozido", cho100:26.5, tags:["arroz comum"], medidas:[{label:"colher de sopa cheia",g:25},{label:"escumadeira média",g:100},{label:"xícara de chá",g:150}]},
+  {nome:"Arroz integral cozido", cho100:23.1, medidas:[{label:"colher de sopa cheia",g:25},{label:"escumadeira média",g:100},{label:"xícara de chá",g:150}]},
+  {nome:"Macarrão cozido", cho100:29.4, tags:["massa","macarronada","espaguete"], medidas:[{label:"escumadeira média",g:110},{label:"xícara de chá",g:120}]},
+  {nome:"Cuscuz de milho cozido", cho100:24.2, tags:["cuscuz nordestino"], medidas:[{label:"fatia",g:100},{label:"xícara de chá",g:150}]},
+  {nome:"Tapioca (goma hidratada, pronta)", cho100:20.0, tags:["beiju"], medidas:[{label:"unidade média",g:80}]},
+  {nome:"Aveia em flocos", cho100:57.5, tags:["flocos de aveia"], medidas:[{label:"colher de sopa",g:15}]},
+  {nome:"Pão francês", cho100:55.7, tags:["pão de sal","cacetinho","pão careca","filão","pãozinho"], medidas:[{label:"unidade média",g:50}]},
+  {nome:"Batata inglesa cozida", cho100:16.9, tags:["batata comum","batata branca"], medidas:[{label:"unidade média",g:100},{label:"colher de sopa",g:30}]},
+  {nome:"Batata doce cozida", cho100:16.2, tags:["batata-doce"], medidas:[{label:"unidade média",g:100},{label:"colher de sopa",g:30}]},
+  {nome:"Mandioca (aipim) cozida", cho100:28.2, tags:["macaxeira","aipim"], medidas:[{label:"pedaço médio",g:90}]},
+  {nome:"Inhame cozido", cho100:18.9, medidas:[{label:"pedaço médio",g:100}]},
+  {nome:"Cará cozido", cho100:17.0, medidas:[{label:"pedaço médio",g:100}]},
+  {nome:"Batata baroa / mandioquinha cozida", cho100:17.1, tags:["mandioquinha","batata salsa"], medidas:[{label:"unidade média",g:70}]},
+  {nome:"Milho verde cozido", cho100:16.3, tags:["milho","espiga de milho"], medidas:[{label:"colher de sopa",g:20},{label:"espiga média",g:90}]},
+
+  {nome:"Feijão carioca cozido (com caldo)", cho100:5.1, tags:["feijãozinho","feijão comum"], medidas:[{label:"concha média",g:100},{label:"colher de sopa",g:20}]},
+  {nome:"Feijão preto cozido (com caldo)", cho100:5.6, tags:["feijãozinho"], medidas:[{label:"concha média",g:100},{label:"colher de sopa",g:20}]},
+  {nome:"Feijão branco cozido", cho100:9.9, medidas:[{label:"concha média",g:100}]},
+  {nome:"Feijão fradinho cozido", cho100:10.5, medidas:[{label:"concha média",g:100}]},
+  {nome:"Lentilha cozida", cho100:8.4, medidas:[{label:"concha média",g:100},{label:"colher de sopa",g:20}]},
+  {nome:"Grão de bico cozido", cho100:12.8, medidas:[{label:"colher de sopa",g:20},{label:"xícara de chá",g:165}]},
+  {nome:"Ervilha cozida", cho100:9.3, medidas:[{label:"colher de sopa",g:20},{label:"xícara de chá",g:160}]},
+  {nome:"Soja cozida (grão)", cho100:3.4, medidas:[{label:"colher de sopa",g:20}]},
+
+  {nome:"Banana prata", cho100:24.0, medidas:[{label:"unidade média",g:70}]},
+  {nome:"Banana nanica", cho100:22.5, tags:["banana d'água"], medidas:[{label:"unidade média",g:100}]},
+  {nome:"Maçã", cho100:13.2, medidas:[{label:"unidade média",g:130}]},
+  {nome:"Laranja (in natura)", cho100:11.5, tags:["laranja pêra","laranja lima"], medidas:[{label:"unidade média",g:150}]},
+  {nome:"Mamão papaia", cho100:8.6, tags:["mamão formosa"], medidas:[{label:"unidade média",g:230},{label:"fatia",g:100}]},
+  {nome:"Manga", cho100:14.3, medidas:[{label:"unidade média",g:150}]},
+  {nome:"Uva", cho100:14.7, medidas:[{label:"cacho pequeno",g:100}]},
+  {nome:"Melancia", cho100:8.0, medidas:[{label:"fatia média",g:150}]},
+  {nome:"Abacaxi", cho100:11.3, medidas:[{label:"fatia média",g:100}]},
+  {nome:"Morango", cho100:5.1, medidas:[{label:"unidade",g:15},{label:"xícara de chá",g:150}]},
+  {nome:"Pera", cho100:12.8, medidas:[{label:"unidade média",g:130}]},
+  {nome:"Melão", cho100:5.6, medidas:[{label:"fatia média",g:150}]},
+  {nome:"Caqui", cho100:12.8, medidas:[{label:"unidade média",g:120}]},
+  {nome:"Goiaba", cho100:6.1, medidas:[{label:"unidade média",g:100}]},
+  {nome:"Kiwi", cho100:9.5, medidas:[{label:"unidade",g:70}]},
+  {nome:"Ameixa fresca", cho100:11.5, medidas:[{label:"unidade",g:60}]},
+  {nome:"Tangerina / mexerica", cho100:8.7, tags:["mexerica","bergamota","poncã"], medidas:[{label:"unidade média",g:100}]},
+  {nome:"Figo fresco", cho100:8.4, medidas:[{label:"unidade",g:50}]},
+  {nome:"Jabuticaba", cho100:13.3, medidas:[{label:"xícara de chá",g:100}]},
+  {nome:"Abacate", cho100:0.5, gorduroso:true, medidas:[{label:"fatia",g:50},{label:"unidade média",g:200}]},
+
+  {nome:"Beterraba cozida", cho100:5.0, medidas:[{label:"fatia",g:30},{label:"colher de sopa",g:20}]},
+  {nome:"Cenoura cozida", cho100:3.8, medidas:[{label:"colher de sopa",g:20}]},
+  {nome:"Cenoura crua", cho100:4.5, medidas:[{label:"unidade média",g:80}]},
+  {nome:"Abóbora cozida", cho100:4.2, medidas:[{label:"pedaço",g:100}]},
+  {nome:"Chuchu cozido", cho100:3.8, medidas:[{label:"pedaço",g:80}]},
+
+  {nome:"Leite integral", cho100:4.7, tags:["leitinho"], medidas:[{label:"copo americano",g:190},{label:"xícara de chá",g:240}]},
+  {nome:"Leite desnatado", cho100:4.9, medidas:[{label:"copo americano",g:190}]},
+  {nome:"Iogurte natural integral", cho100:4.9, tags:["iogurte"], medidas:[{label:"pote",g:170}]},
+
+  {nome:"Mel", cho100:84.0, medidas:[{label:"colher de sopa",g:20},{label:"colher de chá",g:7}]},
+  {nome:"Água de coco", cho100:5.3, tags:["água de côco"], medidas:[{label:"copo americano",g:190}]},
+];
+
+/* ---------------- Alimentos personalizados (cadastrados pelo usuário) ---------------- */
+let customFoods = JSON.parse(storage.getItem('dm1_customFoods') || '[]');
+function baseCompleta(){ return foodDB.concat(customFoods); }
+
+/* ---------------- Estado / storage ---------------- */
+let participantes = JSON.parse(storage.getItem('dm1_participantes') || '[]');
+let activeId = storage.getItem('dm1_activeId') || null;
+let mealAtual = [];
+
+function uid(){ return 'p_' + Date.now() + '_' + Math.floor(Math.random()*1000); }
+function formatarDataHora(d){
+  const data = d.toLocaleDateString('pt-BR');
+  const hora = d.toLocaleTimeString('pt-BR');
+  return `${data} às ${hora}`;
+}
+
+function getRegistros(id){ return JSON.parse(storage.getItem('dm1_registros_'+id) || '[]'); }
+function setRegistros(id, arr){ storage.setItem('dm1_registros_'+id, JSON.stringify(arr)); }
+
+function showToast(msg, tipo, duracao){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (tipo ? ' '+tipo : '');
+  setTimeout(()=>{ t.className='toast'; }, duracao || 3200);
+}
+
+/* ---------------- Navegação ---------------- */
+function switchView(viewName){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const btn = document.querySelector(`.nav-btn[data-view="${viewName}"]`);
+  if(btn) btn.classList.add('active');
+  document.getElementById('view-'+viewName).classList.add('active');
+  if(viewName === 'historico') renderHistorico();
+  document.getElementById('sidebarMenu').classList.remove('open');
+}
+
+document.getElementById('menuToggle').addEventListener('click', ()=>{
+  document.getElementById('sidebarMenu').classList.toggle('open');
+});
+
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    switchView(btn.dataset.view);
+  });
+});
+
+/* ---------------- Cadastro ---------------- */
+function salvarParticipante(){
+  const nome = document.getElementById('cNome').value.trim();
+  if(!nome){ showToast('Informe o nome completo.', 'alerta'); return; }
+  const p = { id: uid(), nome };
+  participantes.push(p);
+  storage.setItem('dm1_participantes', JSON.stringify(participantes));
+  activeId = p.id;
+  storage.setItem('dm1_activeId', activeId);
+  document.getElementById('cNome').value='';
+  renderParticipantes();
+  showToast('Cadastro salvo.', 'ok');
+}
+
+function renderParticipantes(){
+  const sel = document.getElementById('participantSelect');
+  sel.innerHTML = '';
+  if(participantes.length===0){
+    sel.innerHTML = '<option>Nenhum cadastrado</option>';
+    document.getElementById('participantLabel').textContent = 'Nenhum participante';
+  } else {
+    participantes.forEach(p=>{
+      const o = document.createElement('option');
+      o.value = p.id; o.textContent = p.nome;
+      if(p.id === activeId) o.selected = true;
+      sel.appendChild(o);
+    });
+    const atual = participantes.find(p=>p.id===activeId) || participantes[0];
+    activeId = atual.id;
+    document.getElementById('participantLabel').textContent = atual.nome;
+  }
+  carregarParametrosNoForm();
+
+  const lista = document.getElementById('listaParticipantes');
+  if(participantes.length===0){
+    lista.innerHTML = '<div class="empty">Nenhum participante cadastrado ainda.</div>';
+  } else {
+    lista.innerHTML = participantes.map(p=>`
+      <div class="meal-item">
+        <div><strong>${p.nome}</strong><div class="params-resumo">${resumoParams(p)}</div></div>
+        <span class="del" onclick="removerParticipante('${p.id}')">remover</span>
+      </div>
+    `).join('');
+  }
+}
+
+function removerParticipante(id){
+  if(!confirm('Remover este participante e todos os seus registros deste aparelho?')) return;
+  participantes = participantes.filter(p=>p.id!==id);
+  storage.setItem('dm1_participantes', JSON.stringify(participantes));
+  storage.removeItem('dm1_config_'+id);
+  storage.removeItem('dm1_registros_'+id);
+  if(activeId===id) activeId = participantes.length ? participantes[0].id : null;
+  storage.setItem('dm1_activeId', activeId || '');
+  renderParticipantes();
+}
+
+document.getElementById('participantSelect').addEventListener('change', (e)=>{
+  activeId = e.target.value;
+  storage.setItem('dm1_activeId', activeId);
+  renderParticipantes();
+});
+
+/* ---------------- Parâmetros e dose ---------------- */
+const HABILITAR_DOSE = true; /* false = volta ao modo só contagem de carboidratos */
+function fmt(n,d){ return Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtLivre(n){ return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2}); }
+function resumoParams(p){
+  const a=[];
+  a.push(p.ric ? 'RIC 1:'+fmtLivre(p.ric)+' g' : 'RIC não definida');
+  a.push(p.fs ? 'FS '+fmtLivre(p.fs)+' mg/dL' : 'FS não definido');
+  if(p.alvo) a.push('alvo '+fmtLivre(p.alvo)+' mg/dL');
+  return a.join(' · ');
+}
+function participanteAtivo(){ return participantes.find(p=>p.id===activeId) || null; }
+function carregarParametrosNoForm(){
+  const p = participanteAtivo();
+  document.getElementById('parametrosDe').textContent = p ? 'Participante: '+p.nome : 'Cadastre ou selecione um participante.';
+  document.getElementById('pRic').value = p && p.ric ? p.ric : '';
+  document.getElementById('pFs').value = p && p.fs ? p.fs : '';
+  document.getElementById('pAlvo').value = p && p.alvo ? p.alvo : '';
+  document.getElementById('pArred').value = p && p.arred ? String(p.arred) : '0.5';
+}
+function lerNumero(id){
+  const v = document.getElementById(id).value.trim().replace(',', '.');
+  if(v==='') return null;
+  const n = Number(v);
+  return isFinite(n) ? n : NaN;
+}
+function salvarParametros(){
+  const p = participanteAtivo();
+  if(!p){ showToast('Selecione um participante.', 'alerta'); return; }
+  const ric = lerNumero('pRic'), fs = lerNumero('pFs'), alvo = lerNumero('pAlvo');
+  if(Number.isNaN(ric) || (ric!==null && (ric<1 || ric>100))){ showToast('RIC inválida. Use um valor entre 1 e 100 g por unidade.', 'alerta'); return; }
+  if(Number.isNaN(fs) || (fs!==null && (fs<1 || fs>500))){ showToast('FS inválido. Use um valor entre 1 e 500 mg/dL por unidade.', 'alerta'); return; }
+  if(Number.isNaN(alvo) || (alvo!==null && (alvo<70 || alvo>250))){ showToast('Glicemia alvo inválida. Use um valor entre 70 e 250 mg/dL.', 'alerta'); return; }
+  p.ric = ric; p.fs = fs; p.alvo = alvo;
+  p.arred = Number(document.getElementById('pArred').value) || 0.5;
+  storage.setItem('dm1_participantes', JSON.stringify(participantes));
+  renderParticipantes();
+  showToast('Parâmetros salvos.', 'ok');
+}
+
+/* Cálculo: dose da refeição = CHO ÷ RIC; correção = (glicemia − alvo) ÷ FS (só se acima do alvo) */
+function calcularDoseObj(){
+  const p = participanteAtivo();
+  const total = mealAtual.filter(i=>i.confirmado).reduce((s,i)=>s+i.cho,0);
+  const r = { ok:false, erro:null, hipo:false, total };
+  if(!p){ r.erro='Selecione um participante.'; return r; }
+  if(!p.ric){ r.erro='Defina a RIC deste participante em Cadastro > Parâmetros de insulina.'; return r; }
+  const g = lerNumero('glicemiaAtual');
+  if(Number.isNaN(g) || (g!==null && (g<20 || g>600))){ r.erro='Glicemia inválida. Confira o valor medido (mg/dL).'; return r; }
+  r.glicemia = g; r.ric = p.ric; r.fs = p.fs || null; r.alvo = p.alvo || null; r.arred = p.arred || 0.5;
+  if(g!==null && g<70){ r.hipo = true; return r; }
+  r.doseRef = total / p.ric;
+  r.doseCorr = 0; r.corrNota = null;
+  if(g!==null){
+    if(!p.fs || !p.alvo){ r.corrNota = 'Correção não calculada: defina FS e glicemia alvo no Cadastro.'; }
+    else if(g > p.alvo){ r.doseCorr = (g - p.alvo) / p.fs; }
+    else { r.corrNota = 'Glicemia no alvo ou abaixo: correção = 0.'; }
+  }
+  r.doseBruta = r.doseRef + r.doseCorr;
+  r.doseTotal = Math.round(r.doseBruta / r.arred) * r.arred;
+  r.ok = true;
+  return r;
+}
+function calcularDose(){
+  const box = document.getElementById('resultadoDose');
+  const r = calcularDoseObj();
+  box.style.display = 'block';
+  if(r.erro){ box.innerHTML = '<div class="aviso-hipo">'+r.erro+'</div>'; return; }
+  if(r.hipo){
+    box.innerHTML = '<div class="aviso-hipo">Glicemia abaixo de 70 mg/dL. Não calcule dose agora: trate a hipoglicemia conforme a orientação da equipe de saúde e meça de novo.</div>';
+    return;
+  }
+  const casas = r.arred<1 ? (r.arred<0.5 ? 1 : 1) : 0;
+  const pend = mealAtual.some(i=>!i.confirmado) ? '<div class="aviso-hipo">Há alimento com carboidrato não confirmado. A dose abaixo não inclui esse item.</div>' : '';
+  box.innerHTML = pend + `
+    <div class="dose-result">
+      <div class="dose-icon-header"><div><strong>Cálculo da dose sugerida</strong><span>Confira com a prescrição da equipe de saúde</span></div></div>
+      <div class="linha"><span>Carboidrato da refeição</span><strong>${fmt(r.total,1)} g</strong></div>
+      <div class="linha"><span>RIC usada</span><strong>1 U : ${fmtLivre(r.ric)} g</strong></div>
+      <div class="linha"><span>Dose da refeição (${fmt(r.total,1)} ÷ ${fmtLivre(r.ric)})</span><strong>${fmt(r.doseRef,2)} U</strong></div>
+      ${r.glicemia!==null ? `<div class="linha"><span>Glicemia informada</span><strong>${fmtLivre(r.glicemia)} mg/dL</strong></div>` : ''}
+      ${r.glicemia!==null && r.corrNota===null ? `<div class="linha"><span>Correção ((${fmtLivre(r.glicemia)} − ${fmtLivre(r.alvo)}) ÷ ${fmtLivre(r.fs)})</span><strong>${fmt(r.doseCorr,2)} U</strong></div>` : ''}
+      ${r.corrNota ? `<div class="hint" style="margin-top:6px;">${r.corrNota}</div>` : ''}
+      <div class="dose-total-box"><span class="label">Dose total (arredondada a ${fmt(r.arred,1)} U)</span><span class="num">${fmt(r.doseTotal, r.arred<1?1:0)} U</span></div>
+    </div>
+    <div class="aviso-clinico">Esta conta não considera insulina ainda ativa de aplicações anteriores, exercício físico nem refeições com muita gordura. A dose final é sempre confirmada conforme a orientação da equipe de saúde.</div>`;
+}
+
+/* ---------------- Calculadora ---------------- */
+let alimentoSelecionado = null;
+
+function buscarAlimentos(){
+  const termo = document.getElementById('buscaAlimento').value.trim().toLowerCase();
+  const box = document.getElementById('sugestoes');
+  const naoEncontrado = document.getElementById('naoEncontrado');
+  document.getElementById('formRotulo').style.display = 'none';
+  if(termo.length < 2){ box.style.display='none'; naoEncontrado.style.display='none'; return; }
+  const results = baseCompleta().filter(f=>{
+    const nomeMatch = f.nome.toLowerCase().includes(termo);
+    const tagMatch = (f.tags||[]).some(t=>t.toLowerCase().includes(termo));
+    return nomeMatch || tagMatch;
+  }).slice(0,10);
+  if(results.length===0){
+    box.style.display='none';
+    naoEncontrado.style.display='block';
+    document.getElementById('custNome').value = document.getElementById('buscaAlimento').value;
+    return;
+  }
+  naoEncontrado.style.display='none';
+  box.innerHTML = results.map(f=>`<div onclick='selecionarAlimento("${f.nome.replace(/'/g,"\\'")}")'>${f.nome}</div>`).join('');
+  box.style.display='block';
+}
+
+function selecionarAlimento(nome){
+  alimentoSelecionado = baseCompleta().find(f=>f.nome===nome);
+  document.getElementById('naoEncontrado').style.display='none';
+  document.getElementById('formRotulo').style.display='none';
+  document.getElementById('buscaAlimento').value = nome;
+  document.getElementById('sugestoes').style.display='none';
+  document.getElementById('medidaRow').style.display='flex';
+  document.getElementById('btnAdicionar').style.display='inline-flex';
+  document.getElementById('pesoCustom').value='';
+  document.getElementById('pesoCustom').focus();
+}
+
+function adicionarAlimento(){
+  if(!alimentoSelecionado) return;
+  const gramas = parseFloat(document.getElementById('pesoCustom').value) || 0;
+  if(gramas <= 0){ showToast('Informe o peso em gramas.', 'alerta'); return; }
+  const cho = (gramas/100) * alimentoSelecionado.cho100;
+  mealAtual.push({ nome: alimentoSelecionado.nome, gramas: gramas.toFixed(0), cho, confirmado:true, gorduroso: !!alimentoSelecionado.gorduroso });
+  renderMeal();
+  document.getElementById('buscaAlimento').value='';
+  document.getElementById('medidaRow').style.display='none';
+  document.getElementById('btnAdicionar').style.display='none';
+  document.getElementById('pesoCustom').value='';
+  alimentoSelecionado = null;
+}
+
+function abrirFormRotulo(){
+  document.getElementById('formRotulo').style.display = 'block';
+}
+
+function adicionarAlimentoPersonalizado(){
+  const nome = document.getElementById('custNome').value.trim();
+  const pesoPorcao = parseFloat(document.getElementById('custPesoPorcao').value);
+  const choPorcao = parseFloat(document.getElementById('custChoPorcao').value);
+  const pesoConsumido = parseFloat(document.getElementById('custPesoConsumido').value);
+  if(!nome || isNaN(pesoPorcao) || isNaN(choPorcao) || pesoPorcao<=0 || isNaN(pesoConsumido) || pesoConsumido<=0){
+    showToast('Preencha nome, peso e carboidrato da porção (dados do rótulo), e a quantidade consumida.', 'alerta');
+    return;
+  }
+  const cho100 = (choPorcao/pesoPorcao) * 100;
+  const choConsumido = (pesoConsumido/100) * cho100;
+  mealAtual.push({ nome: nome + ' (rótulo)', gramas: pesoConsumido.toFixed(0), cho: choConsumido, confirmado:true });
+  renderMeal();
+
+  if(document.getElementById('custSalvarBase').checked){
+    const jaExiste = customFoods.some(f=>f.nome.toLowerCase() === nome.toLowerCase());
+    if(!jaExiste){
+      customFoods.push({ nome, cho100, medidas: [{label:`1 porção (${pesoPorcao}g, conforme rótulo)`, g:pesoPorcao}] });
+      storage.setItem('dm1_customFoods', JSON.stringify(customFoods));
+      showToast('Alimento adicionado à refeição e salvo na base.', 'ok');
+    } else {
+      showToast('Alimento adicionado à refeição.', 'ok');
+    }
+  } else {
+    showToast('Alimento adicionado à refeição.', 'ok');
+  }
+
+  document.getElementById('custNome').value='';
+  document.getElementById('custPesoPorcao').value='';
+  document.getElementById('custChoPorcao').value='';
+  document.getElementById('custPesoConsumido').value='';
+  document.getElementById('formRotulo').style.display='none';
+  document.getElementById('naoEncontrado').style.display='none';
+  document.getElementById('buscaAlimento').value='';
+}
+
+function adicionarPendente(){
+  const nome = document.getElementById('buscaAlimento').value.trim() || 'Alimento não identificado';
+  mealAtual.push({ nome: nome + ' (carboidrato não confirmado)', gramas: '—', cho: null, confirmado:false });
+  renderMeal();
+  document.getElementById('naoEncontrado').style.display='none';
+  document.getElementById('buscaAlimento').value='';
+  showToast('Item registrado como pendente. Confirme o carboidrato antes de contar no total.', 'alerta');
+}
+
+function confirmarValorPendente(idx){
+  const pesoStr = prompt('Peso consumido, em gramas, conforme orientação da equipe responsável:');
+  if(pesoStr===null) return;
+  const choStr = prompt('Carboidrato total confirmado pela equipe responsável, em gramas:');
+  if(choStr===null) return;
+  const peso = parseFloat(pesoStr);
+  const cho = parseFloat(choStr);
+  if(isNaN(peso) || isNaN(cho)){ showToast('Valores inválidos.', 'alerta'); return; }
+  mealAtual[idx].gramas = peso.toFixed(0);
+  mealAtual[idx].cho = cho;
+  mealAtual[idx].confirmado = true;
+  mealAtual[idx].nome = mealAtual[idx].nome.replace(' (carboidrato não confirmado)', ' (confirmado pela equipe)');
+  renderMeal();
+  showToast('Valor confirmado.', 'ok');
+}
+
+function removerAlimento(idx){
+  mealAtual.splice(idx,1);
+  renderMeal();
+}
+
+function renderMeal(){
+  const box = document.getElementById('listaMeal');
+  box.innerHTML = mealAtual.map((it,idx)=>`
+    <div class="meal-item">
+      <span>${it.nome} — ${it.gramas} g</span>
+      <span>
+        ${it.confirmado ? it.cho.toFixed(1)+' g CHO' : '<strong style="color:var(--vermelho);">carboidrato não confirmado</strong> <span class="del" style="color:var(--preto);" onclick="confirmarValorPendente('+idx+')">informar valor</span>'}
+        &nbsp; <span class="del" onclick="removerAlimento(${idx})">remover</span>
+      </span>
+    </div>
+  `).join('');
+  const total = mealAtual.filter(i=>i.confirmado).reduce((s,i)=>s+i.cho,0);
+  document.getElementById('totalCho').textContent = total.toFixed(1)+' g';
+
+  const pendentes = mealAtual.filter(i=>!i.confirmado).length;
+  const aviso = document.getElementById('avisoPendente');
+  if(pendentes > 0){
+    aviso.style.display = 'block';
+    aviso.textContent = `${pendentes} item(ns) com carboidrato não confirmado. Esse item não entra no total até o valor ser confirmado com a equipe responsável.`;
+  } else {
+    aviso.style.display = 'none';
+  }
+
+  const avisoGordo = document.getElementById('avisoGorduroso');
+  if(mealAtual.some(i=>i.gorduroso)){
+    avisoGordo.style.display = 'block';
+    avisoGordo.innerHTML = '<strong>Atenção:</strong> refeições com maior quantidade de gorduras podem modificar e prolongar a resposta da glicemia após a refeição. Observe sua glicemia conforme o plano de monitoramento orientado pela equipe de diabetes.';
+  } else {
+    avisoGordo.style.display = 'none';
+  }
+}
+
+function salvarRefeicao(){
+  if(!activeId){ showToast('Selecione um participante.', 'alerta'); return; }
+  if(mealAtual.some(i=>!i.confirmado)){
+    showToast('Existem alimentos com carboidrato não confirmado. Resolva antes de salvar.', 'alerta');
+    return;
+  }
+  if(mealAtual.length===0){ showToast('Adicione ao menos um alimento à refeição.', 'alerta'); return; }
+
+  const totalCho = mealAtual.reduce((s,i)=>s+i.cho,0);
+  const agora = new Date();
+
+  const registros = getRegistros(activeId);
+  registros.push({
+    dataHoraISO: agora.toISOString(),
+    dataHora: formatarDataHora(agora),
+    alimentos: [...mealAtual],
+    totalCho,
+    dose: (function(){ if(!HABILITAR_DOSE) return null; const d = calcularDoseObj(); if(!d.ok) return (d.hipo ? {hipo:true, glicemia:d.glicemia} : null); return {glicemia:d.glicemia, ric:d.ric, fs:d.fs, alvo:d.alvo, doseRef:d.doseRef, doseCorr:d.doseCorr, doseTotal:d.doseTotal, arred:d.arred}; })(),
+  });
+  setRegistros(activeId, registros);
+
+  mealAtual = [];
+  renderMeal();
+  document.getElementById('buscaAlimento').value='';
+  document.getElementById('glicemiaAtual').value='';
+  document.getElementById('resultadoDose').style.display='none';
+
+  showToast('Refeição salva no histórico.', 'ok');
+}
+
+/* ---------------- Histórico ---------------- */
+function textoDose(r, simples){
+  const d = r.dose; const br = simples ? '\n' : '<br>';
+  if(!d) return '—';
+  if(d.hipo) return 'Glicemia '+fmtLivre(d.glicemia)+' mg/dL'+br+'(abaixo de 70, sem dose)';
+  let t = '';
+  if(d.glicemia!==null && d.glicemia!==undefined) t += 'Glic. '+fmtLivre(d.glicemia)+' mg/dL'+br;
+  t += 'RIC 1:'+fmtLivre(d.ric)+br+'Dose: '+fmt(d.doseTotal, d.arred<1?1:0)+' U';
+  return t;
+}
+function renderHistorico(){
+  const box = document.getElementById('historicoTabela');
+  if(!activeId){ box.innerHTML = '<div class="empty">Selecione um participante.</div>'; return; }
+  const registros = getRegistros(activeId).slice().sort((a,b)=> new Date(b.dataHoraISO)-new Date(a.dataHoraISO));
+  if(registros.length===0){ box.innerHTML = '<div class="empty">Nenhum registro ainda.</div>'; return; }
+  box.innerHTML = `
+    <table>
+      <thead><tr><th>Data/Hora</th><th>Alimentos</th><th>Carboidratos total</th><th>Glicemia e dose</th></tr></thead>
+      <tbody>
+        ${registros.map(r=>`
+          <tr style="border-bottom:2px solid var(--preto);">
+            <td valign="top">${formatarDataHora(new Date(r.dataHoraISO))}</td>
+            <td>${r.alimentos.map(a=>`<div>${a.nome} (${a.gramas}g)</div>`).join('')}</td>
+            <td valign="top"><strong>${r.totalCho.toFixed(1)} g</strong></td>
+            <td valign="top" class="nowrap">${textoDose(r)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+/* ---------------- Relatório PDF ---------------- */
+function gerarRelatorioPDF(){
+  if(!activeId){ showToast('Selecione um participante.', 'alerta'); return; }
+  const p = participantes.find(x=>x.id===activeId);
+  const registros = getRegistros(activeId).slice().sort((a,b)=> new Date(a.dataHoraISO)-new Date(b.dataHoraISO));
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.setFillColor(20,20,20);
+  doc.rect(0,0,210,26,'F');
+  doc.setTextColor(242,194,48);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(14);
+  doc.text('Relatório de Contagem de Carboidratos — DM1', 14, 16);
+
+  doc.setTextColor(20,20,20);
+  doc.setFontSize(10.5);
+  doc.setFont('helvetica','normal');
+  let y = 36;
+  const linha = (label, val)=>{ doc.setFont('helvetica','bold'); doc.text(label+':', 14, y); doc.setFont('helvetica','normal'); doc.text(String(val||'—'), 62, y); y+=6.5; };
+  linha('Nome completo', p.nome);
+  linha('Parâmetros', resumoParams(p));
+  linha('Emitido em', formatarDataHora(new Date()));
+  doc.setFont('helvetica','italic');
+  doc.setFontSize(9);
+  doc.text('Ferramenta educativa de apoio. Os parâmetros (RIC, FS, alvo) são definidos pela equipe de saúde. A dose final é sempre confirmada pela equipe de diabetes.', 14, y+2);
+  y += 10;
+
+  const body = registros.map(r=>[
+    formatarDataHora(new Date(r.dataHoraISO)),
+    r.alimentos.map(a=>a.nome+' ('+a.gramas+'g)').join('\n'),
+    r.totalCho.toFixed(1)+' g',
+    textoDose(r, true),
+  ]);
+
+  doc.autoTable({
+    startY: y+4,
+    head: [['Data/Hora','Alimentos registrados','Carboidratos total','Glicemia e dose']],
+    body: body.length ? body : [['—','Nenhum registro lançado','—','—']],
+    styles: { fontSize: 8, cellPadding: 2.5, valign: 'top', lineWidth: 0.3, lineColor: [20,20,20] },
+    headStyles: { fillColor: [20,20,20], textColor: [242,194,48] },
+    alternateRowStyles: { fillColor: [244,242,236] },
+    columnStyles: { 0: { valign: 'top' }, 2: { valign: 'top' }, 3: { valign: 'top' } },
+  });
+
+  const nomeArquivo = 'relatorio_' + (p.nome||'participante').replace(/\s+/g,'_').toLowerCase() + '.pdf';
+  doc.save(nomeArquivo);
+  showToast('Relatório gerado.', 'ok');
+}
+
+/* ---------------- Init ---------------- */
+if(!HABILITAR_DOSE){ document.getElementById('cardDose').style.display='none'; document.getElementById('cardParametros').style.display='none'; }
+renderParticipantes();
+if(!storage.disponivel){
+  setTimeout(()=>{
+    showToast('Este navegador não permite salvar dados de forma permanente agora. Os registros vão funcionar só durante esta sessão. Para salvar de verdade, abra o app por um link (não pelo arquivo direto).', 'alerta', 9000);
+  }, 400);
+}
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.autocomplete-wrap')) document.getElementById('sugestoes').style.display='none';
+});
+</script>
+</body>
+</html>
